@@ -44,8 +44,8 @@ agents:
   queue: default
 
 env:
-  # The hosted image sets MISE_DATA_DIR=/mise, off the cache volume. The mise plugin switches to
-  # this path itself when a volume is attached; setting it here also covers mise run without it.
+  # The hosted image sets MISE_DATA_DIR=/mise, off the cache volume, so tools reinstall every job.
+  # The mise plugin keeps an existing MISE_DATA_DIR, so it must be overridden here.
   MISE_DATA_DIR: /cache/bkcache/mise
 
 # The volume keeps mise and its tools between builds. Per-job caches use Buildkite Cache.
@@ -123,7 +123,9 @@ shard="${BUILDKITE_PARALLEL_JOB:-0}"
 shards="${BUILDKITE_PARALLEL_JOB_COUNT:-1}"
 
 # A command substitution, unlike mapfile < <(...), fails the script when go list fails.
-assigned="$(go list ./... | awk '
+all="$(go list ./...)"
+if [[ -z "$all" ]]; then echo "go list found no packages" >&2; exit 1; fi
+assigned="$(awk <<<"$all" '
   BEGIN {
     # Seconds under -race, from go test -json. Unlisted packages weigh 1.
     w["internal/reviews"] = 16; w["internal/gateway"] = 15; w["internal/upstream"] = 13
