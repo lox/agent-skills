@@ -1,4 +1,4 @@
 interface:
   display_name: "Make Buildkite CI Faster"
-  short_description: "Speed up Buildkite pipelines safely"
-  default_prompt: "Use $make-buildkite-ci-faster to measure where this repo's Buildkite builds spend time, cut it without losing coverage, and prove each change with before and after builds."
+  short_description: "Optimize Buildkite pipelines safely"
+  default_prompt: "Use $make-buildkite-ci-faster to measure where this repo's Buildkite builds spend critical-path time, optimize the pipeline with Buildkite best practices without reducing coverage, and verify before and after build times."
