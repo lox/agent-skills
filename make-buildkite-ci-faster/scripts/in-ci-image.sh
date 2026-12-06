@@ -5,8 +5,9 @@ set -euo pipefail
 #
 # Runs a shell command in the CI image, building and pushing it to the cluster's hosted registry
 # when missing. The tag changes with the Dockerfile and every ISO week, so OS and browser updates
-# still reach CI. Hosted jobs reach the registry without logging in.
-tag="$(sha256sum .buildkite/ci.Dockerfile | cut -c1-12)-$(date -u +%G-w%V)"
+# still reach CI, and with the CPU architecture, so amd64 and arm64 queues never share an image.
+# Hosted jobs reach the registry without logging in.
+tag="$(sha256sum .buildkite/ci.Dockerfile | cut -c1-12)-$(date -u +%G-w%V)-$(uname -m)"
 image="${BUILDKITE_HOSTED_REGISTRY_URL:?}/${BUILDKITE_PIPELINE_SLUG:?}-ci:$tag"
 
 echo "--- :docker: $image"

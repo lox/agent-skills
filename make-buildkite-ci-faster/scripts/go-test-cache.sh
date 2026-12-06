@@ -21,8 +21,9 @@ git log --format='%ct' --name-only --no-renames HEAD |
     if [[ -e "$f" ]]; then touch -m -d "@$t" "$f"; fi
   done
 
-# main reruns every test, so cached results only shorten branch and pull request feedback.
-if [[ "${BUILDKITE_BRANCH:-}" == main && "${BUILDKITE_PULL_REQUEST:-false}" == false ]]; then
+# The default branch reruns every test, so cached results only shorten branch and pull request
+# feedback.
+if [[ "${BUILDKITE_BRANCH:-}" == "${BUILDKITE_PIPELINE_DEFAULT_BRANCH:-main}" && "${BUILDKITE_PULL_REQUEST:-false}" == false ]]; then
   export GOFLAGS="${GOFLAGS:+$GOFLAGS }-count=1"
 fi
 

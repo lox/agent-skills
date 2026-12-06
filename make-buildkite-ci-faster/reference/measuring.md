@@ -17,7 +17,8 @@ p50 and p90 of passed branch builds (not `main`, not release branches):
 ```bash
 bk 'builds?state=passed&per_page=50' | jq -r "$secs"'
   [.[] | select(.branch != "main" and (.branch | test("^release") | not)) | secs(.created_at; .finished_at)] | sort
-  | "n=\(length) p50=\(.[length*0.5|floor])s p90=\(.[length*0.9|floor])s"'
+  | if length < 5 then "only \(length) passed branch builds; widen the sample"
+    else "n=\(length) p50=\(.[length*0.5|floor])s p90=\(.[length*0.9|floor])s" end'
 ```
 
 Per-job wait and run for one build (the list endpoint embeds the same jobs, so this works across many builds too):
@@ -38,22 +39,26 @@ If the first call returns `pending`, it needs approval; follow your gateway's re
 
 ### Build durations: p50 and p90 of branch builds
 
+Same sample as the REST snippet: the 50 newest passed builds, then branch exclusions.
+
 ```javascript
 import { call_tools, get_operation } from "mcp-gateway"
 const tel = { context: "Agent is measuring recent Buildkite build durations to find where CI time goes before speeding the pipeline up." }
 const org = "ORG", pipeline = "PIPELINE"
 const id = `bk-builds-${pipeline}-1`
-await call_tools({ request_id: id, calls: [{ tool_id: "CONNECTION.list_builds", arguments: { telemetry: tel, org_slug: org, pipeline_slug: pipeline, per_page: 30 } }] })
+await call_tools({ request_id: id, calls: [{ tool_id: "CONNECTION.list_builds", arguments: { telemetry: tel, org_slug: org, pipeline_slug: pipeline, state: "passed", per_page: 50 } }] })
 let o; for (let i = 0; i < 8 && !["succeeded", "failed"].includes(o?.status); i++) o = await get_operation({ id })
 const secs = (a, b) => a && b ? Math.round((new Date(b) - new Date(a)) / 1000) : null
 const builds = JSON.parse(o.result.content[0].text).items
-  .filter((b) => b.branch !== "main" && !/^release/.test(b.branch) && b.state === "passed")
+  .filter((b) => b.branch !== "main" && !/^release/.test(b.branch))
 const xs = builds.map((b) => secs(b.created_at, b.finished_at)).sort((a, b) => a - b)
 const q = (f) => xs[Math.min(xs.length - 1, Math.floor(f * xs.length))]
-text(`${pipeline} branch builds n=${xs.length} p50=${q(.5)}s p90=${q(.9)}s`)
+text(xs.length < 5 ? `${pipeline}: only ${xs.length} passed branch builds; widen the sample` : `${pipeline} branch builds n=${xs.length} p50=${q(.5)}s p90=${q(.9)}s`)
 ```
 
 ### Per-job wait and run for one build
+
+`list_jobs` with `detail_level: "full"` includes the timestamps. It pages with a cursor, so follow `links.next` until every job is read.
 
 ```javascript
 import { call_tools, get_operation } from "mcp-gateway"
@@ -65,10 +70,15 @@ async function op(id, tool, args) {
   let o; for (let i = 0; i < 8 && !["succeeded", "failed"].includes(o?.status); i++) o = await get_operation({ id })
   return JSON.parse(o.result.content[0].text)
 }
-const jobs = (await op(`bk-jobs-${pipeline}-${build}-1`, "list_jobs", {})).items
-for (const j of jobs) {
-  const d = await op(`bk-job-${j.id}-1`, "get_job", { job_id: j.id })
-  text(`${j.name.padEnd(34)} ${d.state} wait:${secs(d.runnable_at, d.started_at)}s run:${secs(d.started_at, d.finished_at)}s id:${j.id}`)
+const jobs = []
+for (let page = 1, after; page === 1 || after; page++) {
+  const r = await op(`bk-jobs-${pipeline}-${build}-p${page}-1`, "list_jobs", { detail_level: "full", per_page: 100, ...(after && { after }) })
+  jobs.push(...r.items)
+  after = r.links?.next?.match(/[?&]after=([^&]+)/)?.[1]
+  if (after) after = decodeURIComponent(after)
+}
+for (const j of jobs.filter((j) => j.type === "script")) {
+  text(`${(j.name ?? j.label ?? j.step_key ?? "").padEnd(34)} ${j.state} wait:${secs(j.runnable_at, j.started_at)}s run:${secs(j.started_at, j.finished_at)}s id:${j.id}`)
 }
 ```
 

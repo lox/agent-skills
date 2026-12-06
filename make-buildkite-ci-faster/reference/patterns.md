@@ -44,7 +44,8 @@ agents:
   queue: default
 
 env:
-  # The hosted image sets MISE_DATA_DIR=/mise, off the cache volume, so tools reinstall every job.
+  # The hosted image sets MISE_DATA_DIR=/mise, off the cache volume. The mise plugin switches to
+  # this path itself when a volume is attached; setting it here also covers mise run without it.
   MISE_DATA_DIR: /cache/bkcache/mise
 
 # The volume keeps mise and its tools between builds. Per-job caches use Buildkite Cache.
@@ -52,6 +53,9 @@ cache: ".buildkite/cache-volume"
 
 steps:
   - label: ":go: Test and lint"
+    # The go_build cache key uses the step key. Without one it uses the step ID, which is
+    # new every build, so the cache never restores.
+    key: check
     plugins:
       - setup-go#v0.1.0: ~
       - mise#v1.1.6:
@@ -118,7 +122,8 @@ source .buildkite/go-test-cache
 shard="${BUILDKITE_PARALLEL_JOB:-0}"
 shards="${BUILDKITE_PARALLEL_JOB_COUNT:-1}"
 
-mapfile -t packages < <(go list ./... | awk '
+# A command substitution, unlike mapfile < <(...), fails the script when go list fails.
+assigned="$(go list ./... | awk '
   BEGIN {
     # Seconds under -race, from go test -json. Unlisted packages weigh 1.
     w["internal/reviews"] = 16; w["internal/gateway"] = 15; w["internal/upstream"] = 13
@@ -133,7 +138,10 @@ mapfile -t packages < <(go list ./... | awk '
     for (i = 1; i < shards; i++) if (load[i] < load[best]) best = i
     load[best] += $1
     if (best == shard) print $2
-  }')
+  }')"
+# With no package arguments go test would test only the current directory.
+if [[ -z "$assigned" ]]; then echo "No packages assigned to shard $((shard + 1))"; exit 0; fi
+mapfile -t packages <<<"$assigned"
 
 echo "--- :go: go test -race (shard $((shard + 1))/$shards: ${#packages[@]} packages)"
 go test -race "${packages[@]}"
