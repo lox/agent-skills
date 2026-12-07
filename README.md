@@ -20,6 +20,7 @@ Reusable Amp/Codex skills managed with `skillyard`.
 - `improve-codebase-architecture`: Guidance for finding architecture deepening opportunities, using code hotspots and change coupling when available to prioritize investigation.
 - `linear`: Command-line workflows for searching and managing Linear issues.
 - `make-buildkite-ci-faster`: Optimizes Buildkite CI pipelines for lower median feedback time using measured critical-path data, caching, custom images, and parallelism without reducing coverage.
+- `pruning-unit-tests`: Audits and prunes low-signal, redundant, or implementation-mirroring unit tests while preserving behavioral regression protection.
 - `reading-x-posts`: Read x.com and twitter.com posts through xurl, with Birdclaw as the local cache and research fallback.
 - `simplicity-review`: Reviews changes for unnecessary code, speculative generality, avoidable dependencies, and structural complexity.
 - `speak-like-lachlan`: Guidance for drafting or rewriting text in Lachlan's written and spoken voice.
