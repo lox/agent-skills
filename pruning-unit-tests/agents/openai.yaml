@@ -1,4 +1,0 @@
-interface:
-  display_name: "Pruning Unit Tests"
-  short_description: "Prune low-signal unit tests safely"
-  default_prompt: "Use $pruning-unit-tests to audit this repo's unit-test suite, remove low-signal or redundant tests and orphaned helpers while preserving behavioral contracts, verify coverage and test suites, and report the reduction."
