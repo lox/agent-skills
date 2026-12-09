@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pruning Tests"
+  short_description: "Prune low-signal unit, integration, and E2E tests"
+  default_prompt: "Use $pruning-tests to audit this repo's unit, integration, and E2E test suites, remove low-signal, redundant, or wrong-tier tests and orphaned scaffolding while preserving behavioral contracts, verify coverage and suite runtimes, and report the reduction."
