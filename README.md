@@ -26,6 +26,7 @@ Reusable Amp/Codex skills managed with `skillyard`.
 - `speak-like-lachlan`: Guidance for drafting or rewriting text in Lachlan's written and spoken voice.
 - `work-walkthrough`: Final handoff workflow for explaining the problem, changes, impact, UX, examples or local demo, validation, surprises, and next steps.
 - `writing-pr-descriptions`: Drafts, checks, and updates concise PR titles and descriptions against the final diff and repository conventions.
+- `writing-readmes`: Writes and reviews GitHub READMEs, checks the first-run example, and moves operational detail into linked guides.
 - `writing-tests`: Guidance for meaningful tests, evidence-backed expectation changes, safe consolidation, and proportionate verification.
 
 ## Attribution
